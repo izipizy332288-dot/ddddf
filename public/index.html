@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>AlimCase Ultimate</title>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    /* ВЕСЬ ВАШ CSS (ОСТАВЛЯЕМ БЕЗ ИЗМЕНЕНИЙ) */
+    :root { --bg1: #0a0d1a; --bg2: #121728; --bg3: #1b2035; --glow-blue: rgba(120,180,255,0.35); --glow-pink: rgba(255,150,210,0.28); --glow-mint: rgba(140,255,220,0.22); --surface: rgba(255,255,255,0.08); --glass-strong: rgba(255,255,255,0.16); --border: rgba(255,255,255,0.14); --text: #f5f7ff; --text-soft: #c4c9d9; --text-muted: #8a90a3; --accent: #7ac7ff; --accent2: #ff9edc; --warning: #ffd166; --radius: 20px; --radius-lg: 26px; --shadow: 0 12px 28px rgba(0,0,0,0.55); --shadow-big: 0 18px 40px rgba(0,0,0,0.75); --font: "Inter", "SF Pro Text", system-ui, sans-serif; --glass-bg: rgba(255,255,255,0.10); --glass-blur: 12px; --win: #22c55e; --loss: #ef4444; --gold: #eab308; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font); -webkit-tap-highlight-color: transparent; user-select: none; }
+    body { min-height: 100vh; background: radial-gradient(circle at 20% 10%, var(--glow-blue), transparent 60%), radial-gradient(circle at 80% 0%, var(--glow-pink), transparent 60%), radial-gradient(circle at 50% 80%, var(--glow-mint), transparent 70%), linear-gradient(180deg, var(--bg1), var(--bg2), var(--bg3)); color: var(--text); padding-bottom: 140px; overflow-x: hidden; }
+    .app { max-width: 480px; margin: 0 auto; padding: 18px; animation: fadeIn .45s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+    .logo { display:flex; align-items:center; gap:12px; margin-bottom:22px; }
+    .logo-icon { width:48px; height:48px; border-radius:18px; background: radial-gradient(circle at 30% 20%, #ffffff, #ffd7f1 40%, #7ac7ff 100%); box-shadow: var(--shadow); display:flex; align-items:center; justify-content:center; font-size:22px; color:#1a1d2b; font-weight:700; animation:bubbleFloat 3s ease-in-out infinite; }
+    @keyframes bubbleFloat { 0%{transform:translateY(0)} 50%{transform:translateY(-6px)} 100%{transform:translateY(0)} }
+    .logo-title { font-size:24px; font-weight:800; background:linear-gradient(135deg,#7ac7ff,#ff9edc); -webkit-background-clip:text; color:transparent; }
+    .logo-sub { font-size:12px; color:var(--text-muted); }
+    .balance-card { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); border-radius: var(--radius-lg); padding: 18px; border: 1px solid var(--glass-strong); box-shadow: var(--shadow); margin-bottom: 22px; backdrop-filter: blur(var(--glass-blur)); }
+    .balance-label { font-size:12px; color:var(--text-soft); }
+    .balance-value { font-size:28px; font-weight:700; margin-top:6px; }
+    .btn-primary { margin-top:14px; padding:12px 18px; border-radius:999px; background:linear-gradient(135deg,#7ac7ff,#ff9edc); color:#11121a; font-weight:700; border:none; cursor:pointer; width:100%; box-shadow:var(--shadow-big); transition: transform 0.1s; }
+    .btn-primary:active { transform: scale(0.98); }
+    .screen { display:none; min-height: calc(100vh - 140px); }
+    .screen.active { display:block; }
+    .cases-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .case-card { background: var(--glass-bg); border-radius: var(--radius-lg); border: 1px solid var(--glass-strong); padding: 16px 12px; text-align: center; box-shadow: var(--shadow); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; backdrop-filter: blur(var(--glass-blur)); }
+    .case-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-big); }
+    .case-icon-wrap { width:54px; height:54px; border-radius:999px; background: rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; margin:0 auto 10px; }
+    .case-icon { font-size:28px; }
+    .case-title { font-size:15px; font-weight:700; }
+    .case-price { margin-top:6px; font-size:13px; color:var(--text-soft); }
+    .bottom-nav { position: fixed; bottom:18px; left:50%; transform:translateX(-50%); width:100%; max-width:480px; padding:0 18px; z-index:20; }
+    .nav-inner { background: rgba(22,24,40,0.92); border-radius:26px; border:1px solid var(--glass-strong); box-shadow:var(--shadow-big); padding:10px 14px; display:flex; justify-content:space-between; backdrop-filter: blur(12px); }
+    .nav-item { flex:1; text-align:center; color:var(--text-muted); font-size:11px; padding:4px 0; cursor:pointer; }
+    .nav-item-icon { font-size:20px; margin-bottom:2px; display:block; }
+    .nav-item.active { color:var(--accent); font-weight:700; }
+    .nav-item.active .nav-item-icon { transform:scale(1.15); color:var(--accent); }
+    .case-overlay { position: fixed; inset:0; display:none; align-items:flex-start; justify-content:center; z-index:50; background: rgba(2,4,10,0.85); padding:14px; backdrop-filter: blur(6px); overflow-y: auto; }
+    .case-overlay.active { display:flex; }
+    .case-window { width:100%; max-width:480px; background: linear-gradient(180deg, rgba(15,20,40,0.98), rgba(9,11,24,0.98)); border-radius:24px; border:1px solid rgba(255,255,255,0.12); box-shadow:var(--shadow-big); padding:14px; margin-top: 10px; margin-bottom: 20px; }
+    .case-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .case-head-left { display:flex; align-items:center; gap:8px; }
+    .case-back { border-radius:999px; border:none; padding:6px 10px; background: rgba(255,255,255,0.04); color:var(--text-soft); font-size:12px; cursor:pointer; }
+    .case-name { font-weight:700; font-size:15px; }
+    .case-price-tag { font-size:12px; color:var(--text-soft); }
+    .case-rpt-tag { font-size:11px; color:var(--text-muted); }
+    .game-ctrl-area { background: rgba(255,255,255,0.03); border-radius: 16px; padding: 12px; border: 1px solid rgba(255,255,255,0.08); margin-top: 15px; }
+    .game-input-row { display: flex; gap: 8px; margin-bottom: 12px; height: 48px; }
+    .game-input-wrap { flex: 1; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); padding: 0 12px; display: flex; align-items: center; justify-content: space-between; }
+    .game-input-wrap input { background: none; border: none; color: #fff; font-weight: 700; font-size: 16px; width: 100%; outline: none; height: 100%; }
+    .game-util-btn { width: 48px; height: 100%; background: rgba(255,255,255,0.1); border:none; color: var(--text-soft); border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.1s; }
+    .game-util-btn:active { background: rgba(255,255,255,0.2); }
+    .case-open-btn { width: 100%; padding:14px; border-radius:999px; border:none; background:linear-gradient(135deg,#7ac7ff,#ff9edc); color:#11121a; font-weight:800; font-size: 15px; cursor:pointer; box-shadow: 0 4px 12px rgba(122, 199, 255, 0.4); }
+    .case-open-btn:disabled { opacity:0.6; cursor:default; box-shadow:none; }
+    .coin-stage { perspective: 800px; height: 180px; display: flex; align-items: center; justify-content: center; margin: 10px 0; }
+    .coin { width: 120px; height: 120px; transform-style: preserve-3d; position: relative; }
+    .coin .side { position: absolute; width: 100%; height: 100%; border-radius: 50%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; border: 5px solid rgba(255,255,255,0.25); box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+    .coin .front { background: linear-gradient(135deg, #fde047, #ca8a04); color: #713f12; }
+    .coin .back { background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #334155; transform: rotateY(180deg); }
+    .coin-choice { display: flex; gap: 8px; margin-bottom: 12px; }
+    .coin-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: var(--text-muted); font-weight: 700; cursor: pointer; }
+    .coin-btn.active { background: rgba(255,255,255,0.15); color: #fff; border-color: var(--accent); }
+    #plinko-container { width: 100%; display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; position: relative; }
+    #plinko-wrap { width: 100%; max-width: 340px; overflow: hidden; border-radius: 12px 12px 0 0; background: rgba(0,0,0,0.2); }
+    canvas { width: 100%; height: auto; display: block; }
+    .plinko-mults-row { display: flex; width: 100%; max-width: 340px; gap: 4px; padding: 4px; background: rgba(0,0,0,0.2); border-radius: 0 0 12px 12px; margin-top: -4px; position: relative; z-index: 5; }
+    .plinko-mult-box { flex: 1; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #1a1d2b; }
+    .risk-row { display: flex; background: rgba(0,0,0,0.3); padding: 4px; border-radius: 10px; margin-bottom: 12px; }
+    .risk-btn { flex: 1; text-align: center; padding: 8px; font-size: 12px; font-weight: 700; color: var(--text-muted); border-radius: 8px; cursor: pointer; }
+    .risk-btn.active { background: #2d3748; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .mines-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 300px; margin: 20px auto; }
+    .mine-cell { aspect-ratio: 1; background: #2d3748; border-radius: 8px; border-bottom: 4px solid #1a202c; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: transform 0.1s; }
+    .mine-cell:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .mine-cell.revealed { background: #1a202c; border: none; transform: translateY(4px); cursor: default; }
+    .mine-cell.gem { background: rgba(6, 78, 59, 0.6); box-shadow: inset 0 0 10px #34d399; }
+    .mine-cell.boom { background: rgba(127, 29, 29, 0.6); box-shadow: inset 0 0 10px #f87171; }
+    .mines-stat-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; color: var(--text-muted); }
+    .strip-wrap { position:relative; margin-bottom:10px; }
+    .strip-viewport { width:100%; height:110px; border-radius:16px; border:1px solid rgba(255,255,255,0.12); background: rgba(5,8,20,0.95); overflow:hidden; }
+    .strip-line { display:flex; align-items:center; height:100%; will-change:transform; transform: translateX(0); }
+    .strip-item { flex:0 0 96px; height:86px; margin:0 6px; border-radius:12px; background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); overflow:hidden; display:flex; align-items:center; justify-content:center; flex-direction: column; gap: 4px; }
+    .strip-item img { width:80%; height:80%; object-fit:contain; }
+    .strip-marker { position:absolute; left:50%; top:0; transform:translateX(-50%); width:4px; height:100%; background: linear-gradient(180deg,#ffffff,#ffffff00); pointer-events:none; z-index: 2; }
+    .case-items-block { margin-top:10px; }
+    .items-grid-case { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:8px; border-radius:16px; background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.12); }
+    .items-grid-case .item { text-align:center; font-size:11px; color:var(--text-soft); }
+    .case-item-thumb { width:100%; height:52px; border-radius:10px; overflow:hidden; background: rgba(255,255,255,0.04); margin:0 auto 4px; display:flex; align-items:center; justify-content:center; }
+    .case-item-thumb img { width:100%; height:100%; object-fit:cover; }
+    .result-modal-backdrop { position:fixed; inset:0; background: rgba(0,0,0,0.80); display:none; align-items:center; justify-content:center; z-index:100; backdrop-filter: blur(4px); }
+    .result-modal-backdrop.active { display:flex; animation: fadeIn .2s ease; }
+    .result-modal { width:85%; max-width:340px; background: linear-gradient(180deg,#121728,#070916); border-radius:24px; border:1px solid rgba(255,255,255,0.12); box-shadow:var(--shadow-big); padding:20px; text-align: center; position: relative; overflow: hidden; }
+    .result-modal.win-glow { border: 2px solid #22c55e; box-shadow: 0 0 40px rgba(34, 197, 94, 0.35); }
+    .result-icon { font-size: 48px; margin-bottom: 12px; }
+    .result-title { font-weight:800; font-size:18px; margin-bottom:4px; }
+    .result-subtitle { font-size:14px; color:var(--text-muted); margin-bottom:18px; }
+    .result-actions { display:flex; gap:10px; }
+    .btn-secondary { flex:1; padding:12px; border-radius:999px; border:1px solid rgba(255,255,255,0.18); background:transparent; color:var(--text-soft); font-weight:700; cursor:pointer; }
+    .topup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
+    .topup-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s ease; }
+    .topup-card:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--accent); }
+    .topup-amount { font-size: 18px; font-weight: 800; color: #fff; }
+    .topup-price { font-size: 13px; color: var(--accent); margin-top: 4px; font-weight: 600; }
+    .profile-content { padding-top:4px; padding-bottom:40px; }
+    .profile-section-title { font-weight:700; font-size:13px; margin:10px 0 4px; }
+    .inv-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .inv-card { border-radius:12px; background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.12); padding:8px; text-align:center; font-size:11px; color:var(--text-soft); display:flex; flex-direction:column; gap:6px; align-items:center; position: relative; }
+    .inv-card.pending { border-color: var(--warning); opacity: 0.8; }
+    .status-badge { position: absolute; top: -5px; right: -5px; background: var(--warning); color: #000; font-size: 9px; padding: 2px 6px; border-radius: 8px; font-weight: 700; z-index: 2; }
+    .inv-thumb { width:100%; height:80px; border-radius:8px; overflow:hidden; background: rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; }
+    .inv-thumb img { width:100%; height:100%; object-fit:cover; }
+    .inv-actions { width: 100%; display: flex; gap: 5px; }
+    .inv-btn { flex: 1; padding:6px; border-radius:8px; border:none; font-size:10px; font-weight:700; cursor:pointer; }
+    .inv-btn-sell { background: rgba(255,255,255,0.1); color: #fff; }
+    .inv-btn-with { background: var(--accent); color: #000; }
+    .inv-btn-pending { background: var(--warning); color: #000; cursor: not-allowed; width: 100%; }
+    .history-item { padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.04); display:flex; gap:12px; align-items:center; }
+    .history-icon { font-size:20px; width:32px; text-align:center; }
+    .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:100px; background:rgba(0,0,0,0.85); color:#fff; padding:8px 12px; border-radius:999px; font-size:12px; z-index:300; display:none; }
+    .toast.show { display:block; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="logo"><div class="logo-icon">A</div><div><div class="logo-title">AlimCase</div><div class="logo-sub">Casino Ultimate</div></div></div>
+  <div class="balance-card"><div class="balance-label">Баланс</div><div class="balance-value" id="balanceValue">1 240 ⭐</div><button class="btn-primary" id="topupButton">Пополнить</button></div>
+  <div class="screen active" id="casesScreen"><div class="cases-grid" id="casesGrid">
+      </div></div>
+  <div class="screen" id="gamesScreen"><div class="cases-grid">
+      <div class="case-card" onclick="Games.CoinFlip.open()"><div class="case-icon-wrap" style="border-color:var(--gold);"><span class="case-icon">🪙</span></div><div class="case-title">Coin Flip</div><div class="case-price">x2.0</div></div>
+      <div class="case-card" onclick="Games.Plinko.open()"><div class="case-icon-wrap" style="border-color:var(--win);"><span class="case-icon">📐</span></div><div class="case-title">Plinko</div><div class="case-price">RTP 97%</div></div>
+      <div class="case-card" onclick="Games.Mines.open()"><div class="case-icon-wrap" style="border-color:var(--loss);"><span class="case-icon">💣</span></div><div class="case-title">Mines</div><div class="case-price">Tactics</div></div>
+    </div></div>
+  <div class="screen" id="profileScreen"><div class="profile-content"><div class="profile-section-title">Инвентарь</div><div id="inventoryContainer"><div class="profile-empty" id="inventoryEmpty" style="font-size:12px; color:var(--text-muted); text-align:center;">Пусто</div><div class="inv-grid" id="invGrid" style="display:none;"></div></div><div class="profile-section-title">История</div><div id="historyContainer"><div class="profile-empty" id="historyEmpty" style="font-size:12px; color:var(--text-muted); text-align:center;">Пока нет операций</div><div id="historyList"></div></div></div></div>
+</div>
+
+<div class="case-overlay" id="caseOverlay"><div class="case-window"><div class="case-head"><div class="case-head-left"><button class="case-back" id="caseBackBtn">← Назад</button><div><div class="case-name" id="caseName">Case</div><div class="case-price-tag" id="casePriceTag">0 ⭐</div></div></div><div class="case-rpt-tag" id="caseRtpTag">RTP ~ 70%</div></div><div class="strip-wrap"><div class="strip-viewport"><div class="strip-line" id="stripLine" data-count="0"></div></div><div class="strip-marker"></div></div><div class="case-ctrl-row"><button class="case-open-btn" id="caseOpenBtn">Открыть</button></div><div class="case-note" id="spinNote" style="font-size:12px; color:var(--text-muted); margin-bottom:10px; text-align:center; margin-top:8px;">Нажми "Открыть", чтобы прокрутить</div><div class="case-items-block"><div class="case-items-title" style="font-weight:700; font-size:13px; margin-bottom:4px;">Содержимое</div><div class="items-grid-case" id="caseItemsGrid"></div></div></div></div>
+<div class="case-overlay" id="cfOverlay"><div class="case-window"><div class="case-head"><div class="case-head-left"><button class="case-back" onclick="Games.CoinFlip.close()">← Назад</button><div class="case-name">Coin Flip</div></div></div><div class="coin-stage"><div class="coin" id="cfCoin"><div class="side front">HEADS</div><div class="side back">TAILS</div></div></div><div class="game-ctrl-area"><div class="coin-choice"><button class="coin-btn active" id="cf-heads" onclick="Games.CoinFlip.select('heads')">ОРЕЛ</button><button class="coin-btn" id="cf-tails" onclick="Games.CoinFlip.select('tails')">РЕШКА</button></div><div class="game-input-row"><div class="game-input-wrap"><span style="font-size:14px;color:#aaa;">⭐</span><input type="number" id="cfBet" value="10"></div><button class="game-util-btn" onclick="Utils.adjBet('cfBet', 0.5)">½</button><button class="game-util-btn" onclick="Utils.adjBet('cfBet', 2)">x2</button></div><button class="case-open-btn" onclick="Games.CoinFlip.play()">БРОСИТЬ МОНЕТУ</button></div></div></div>
+<div class="case-overlay" id="plinkoOverlay"><div class="case-window"><div class="case-head"><div class="case-head-left"><button class="case-back" onclick="Games.Plinko.close()">← Назад</button><div class="case-name">Plinko</div></div></div><div id="plinko-container"><div id="plinko-wrap"></div><div class="plinko-mults-row" id="plinkoMultsRow"></div></div><div class="game-ctrl-area"><div class="risk-row"><div class="risk-btn" id="risk-low" onclick="Games.Plinko.setRisk('low')">LOW</div><div class="risk-btn active" id="risk-med" onclick="Games.Plinko.setRisk('med')">MED</div><div class="risk-btn" id="risk-high" onclick="Games.Plinko.setRisk('high')">HIGH</div></div><div class="game-input-row"><div class="game-input-wrap"><span style="font-size:14px;color:#aaa;">⭐</span><input type="number" id="plinkoBet" value="10"></div><button class="game-util-btn" onclick="Utils.adjBet('plinkoBet', 0.5)">½</button><button class="game-util-btn" onclick="Utils.adjBet('plinkoBet', 2)">x2</button></div><button class="case-open-btn" onclick="Games.Plinko.drop()">ПУСТИТЬ ШАРИК</button></div></div></div>
+<div class="case-overlay" id="minesOverlay"><div class="case-window"><div class="case-head"><div class="case-head-left"><button class="case-back" onclick="Games.Mines.close()">← Назад</button><div class="case-name">Mines</div></div></div><div class="mines-stat-row"><span>След: <b style="color:var(--win)" id="minesNext">x1.00</b></span><span>Сейчас: <b style="color:var(--gold)" id="minesCurr">x0.00</b></span></div><div class="mines-grid" id="minesGrid"></div><div class="game-ctrl-area"><div id="minesSetup"><div class="mines-stat-row"><span>Мин: <span id="minesCountDisp" style="font-weight:700">3</span></span></div><input type="range" min="1" max="24" value="3" style="width:100%; margin-bottom:15px; accent-color:var(--accent);" oninput="Games.Mines.setMines(this.value)"><div class="game-input-row"><div class="game-input-wrap"><span style="font-size:14px;color:#aaa;">⭐</span><input type="number" id="minesBet" value="10"></div><button class="game-util-btn" onclick="Utils.adjBet('minesBet', 0.5)">½</button><button class="game-util-btn" onclick="Utils.adjBet('minesBet', 2)">x2</button></div><button class="case-open-btn" onclick="Games.Mines.start()">ИГРАТЬ</button></div><div id="minesActive" style="display:none;"><div style="text-align:center; margin-bottom:10px; font-size:14px;">Выигрыш: <span id="minesPot" style="font-weight:800; color:#fff;">0 ⭐</span></div><button class="case-open-btn" style="background:var(--win); color:#000;" id="minesCashoutBtn" onclick="Games.Mines.cashout()">ЗАБРАТЬ</button></div></div></div></div>
+<div class="result-modal-backdrop" id="winModalBackdrop"><div class="result-modal win-glow"><div class="result-icon" id="winIcon">🏆</div><div class="result-title">ПОБЕДА!</div><div class="result-subtitle" id="winAmount">0 ⭐</div><button class="case-open-btn" onclick="closeWinModal()">Продолжить</button></div></div>
+<div class="result-modal-backdrop" id="resultBackdrop"><div class="result-modal"><div class="result-title" style="margin-bottom:12px;">Твой приз</div><div style="display:flex; gap:12px; margin-bottom:16px;"><div class="result-thumb" id="resultThumb" style="width:80px;height:80px;background:rgba(255,255,255,0.05);border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;"></div><div style="text-align:left;"><div class="result-name" id="resultName" style="font-weight:700;margin-bottom:4px;"></div><div class="result-meta" id="resultMeta" style="color:var(--text-soft);font-size:13px;"></div></div></div><div class="result-actions" id="resultActions"></div></div></div>
+<div class="case-overlay" id="topupOverlay"><div class="case-window"><div class="case-head"><div class="case-head-left"><button class="case-back" id="topupBackBtn">← Назад</button><div class="case-name">Пополнение</div></div></div><div class="case-note" style="margin-bottom: 15px;">Выберите пакет (Telegram Stars):</div><div class="topup-grid"><div class="topup-card" onclick="pay(50)"><div class="topup-icon">⭐️</div><div class="topup-amount">50</div><div class="topup-price">XTR</div></div><div class="topup-card" onclick="pay(100)"><div class="topup-icon">⭐️</div><div class="topup-amount">100</div><div class="topup-price">XTR</div></div><div class="topup-card" onclick="pay(250)"><div class="topup-icon">⭐️</div><div class="topup-amount">250</div><div class="topup-price">XTR</div></div><div class="topup-card" onclick="pay(500)"><div class="topup-icon">⭐️</div><div class="topup-amount">500</div><div class="topup-price">XTR</div></div></div></div></div>
+<div class="bottom-nav"><div class="nav-inner"><div class="nav-item active" data-tab="cases"><span class="nav-item-icon">🎁</span>Кейсы</div><div class="nav-item" data-tab="games"><span class="nav-item-icon">🎮</span>Игры</div><div class="nav-item" data-tab="profile"><span class="nav-item-icon">👤</span>Профиль</div></div></div>
+<div class="toast" id="toast">успешно</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand(); tg.setHeaderColor('#0a0d1a');
+
+// ДАННЫЕ ДЛЯ ОТРИСОВКИ МЕНЮ (Сами данные о содержимом подгружаются при открытии, это превью)
+const CASES_PREVIEW = {
+    basic: { name: "BASIC", price: 15, icon: "🎁" },
+    sweet: { name: "SWEET", price: 39, icon: "🍬" },
+    festive: { name: "FESTIVE", price: 89, icon: "🎉" },
+    lucky: { name: "LUCKY", price: 149, icon: "🍀" },
+    epic: { name: "EPIC", price: 499, icon: "🔥" },
+    legendary: { name: "LEGENDARY", price: 999, icon: "👑" }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = tg.initDataUnsafe?.user || { id: 12345, username: 'guest' };
+    const STORAGE_BALANCE = "alim_balance_v3";
+    const STORAGE_INV = "alim_inventory_v3";
+    const STORAGE_HIST = "alim_history_v3";
+    const balanceEl = document.getElementById("balanceValue");
+    const toastEl = document.getElementById("toast");
+
+    function getBalance() { return parseInt(localStorage.getItem(STORAGE_BALANCE) || "1240", 10); }
+    function setBalance(v) {
+        localStorage.setItem(STORAGE_BALANCE, String(v));
+        balanceEl.textContent = v.toLocaleString("ru-RU") + " ⭐";
+    }
+    function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); setTimeout(() => toastEl.classList.remove("show"), 2000); }
+    window.showGameWinModal = function(amount, icon="🏆") { document.getElementById("winIcon").textContent = icon; document.getElementById("winAmount").textContent = `+${amount} ⭐`; document.getElementById("winModalBackdrop").classList.add("active"); }
+    window.closeWinModal = function() { document.getElementById("winModalBackdrop").classList.remove("active"); }
+    window.Utils = { adjBet: (id, m) => { let el = document.getElementById(id); let v = parseFloat(el.value)*m; if(v<1) v=1; el.value = Math.floor(v); } }
+
+    function loadInventory() { return JSON.parse(localStorage.getItem(STORAGE_INV) || "[]"); }
+    function saveInventory(d) { localStorage.setItem(STORAGE_INV, JSON.stringify(d)); }
+    function addToInventory(item) { const i = loadInventory(); item.status = 'active'; i.unshift(item); saveInventory(i); }
+    function loadHistory() { return JSON.parse(localStorage.getItem(STORAGE_HIST) || "[]"); }
+    function addHistory(entry) { const h = loadHistory(); h.unshift(entry); if(h.length>40) h.pop(); localStorage.setItem(STORAGE_HIST, JSON.stringify(h)); }
+
+    // ГЕНЕРАЦИЯ КАРТОЧЕК КЕЙСОВ В МЕНЮ
+    const grid = document.getElementById('casesGrid');
+    Object.keys(CASES_PREVIEW).forEach(key => {
+        const c = CASES_PREVIEW[key];
+        grid.innerHTML += `
+            <div class="case-card" data-case-id="${key}">
+                <div class="case-icon-wrap"><span class="case-icon">${c.icon}</span></div>
+                <div class="case-title">${c.name}</div>
+                <div class="case-price">${c.price} ⭐</div>
+            </div>
+        `;
+    });
+
+    // --- API HELPER ---
+    async function apiRequest(type, params, bet=0) {
+        try {
+            const res = await fetch('/api/play', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    type, userId: user.id, bet, params, 
+                    currentBalance: getBalance() // Передаем баланс, т.к. нет базы (временное решение)
+                })
+            });
+            const data = await res.json();
+            if(!res.ok) throw new Error(data.error || "Error");
+            return data;
+        } catch(e) {
+            showToast(e.message);
+            return null;
+        }
+    }
+
+    // --- CASE LOGIC (CLIENT VIEW) ---
+    // Данные о содержимом теперь получаем через запрос или хардкодим ТОЛЬКО ДЛЯ ОТОБРАЖЕНИЯ (превью), 
+    // но результат розыгрыша только с сервера.
+    // Для UI используем тот же конфиг, что и на сервере, чтобы показать список предметов, 
+    // но он не влияет на результат.
+    const UI_CASE_ITEMS = {
+        basic: [ { name:"+5 ⭐", img:null }, { name:"+10 ⭐", img:null }, { name:"Calendar", img:"https://case-bot.com/images/cases/bvK9PmcyFgAh4gP.png" }, { name:"IceCream", img:"https://cdn.myballs.io/telegram-gifts/default_collections/ice_cream/image.webp" } ],
+        // ... (можно заполнить для красоты списка предметов, но не обязательно для логики)
+    };
+
+    let currentCaseId = null;
+    let isSpinning = false;
+    const stripLine = document.getElementById("stripLine");
+
+    window.openCaseOverlay = function(id) {
+        const info = CASES_PREVIEW[id];
+        currentCaseId = id;
+        document.getElementById("caseName").textContent = info.name;
+        document.getElementById("casePriceTag").textContent = info.price + " ⭐";
+        
+        // Очистка и подготовка рулетки (визуально)
+        stripLine.innerHTML = "";
+        stripLine.style.transform = "translateX(0)";
+        stripLine.style.transition = "none";
+        
+        // Заполняем "фейковыми" предметами для красоты пока не крутим
+        for(let i=0; i<30; i++) {
+            const el = document.createElement('div');
+            el.className="strip-item";
+            el.innerHTML = `<div style="font-size:20px">❓</div>`;
+            stripLine.appendChild(el);
+        }
+
+        document.getElementById("caseOverlay").classList.add("active");
+    }
+    document.getElementById("caseBackBtn").onclick = () => document.getElementById("caseOverlay").classList.remove("active");
+
+    document.getElementById("caseOpenBtn").onclick = async () => {
+        if(isSpinning) return;
+        
+        // 1. ЗАПРОС НА СЕРВЕР
+        document.getElementById("caseOpenBtn").disabled = true;
+        const response = await apiRequest('case', { caseId: currentCaseId });
+        
+        if(!response || !response.ok) {
+            document.getElementById("caseOpenBtn").disabled = false;
+            return;
+        }
+
+        // 2. ПОЛУЧИЛИ РЕЗУЛЬТАТ
+        const winItem = response.data.item;
+        const newServerBalance = response.balance;
+        
+        isSpinning = true;
+        setBalance(getBalance() - CASES_PREVIEW[currentCaseId].price); // Визуально списываем сразу
+        
+        // 3. ПОДГОТОВКА АНИМАЦИИ (Зная результат заранее)
+        stripLine.innerHTML = "";
+        // Генерируем ленту, где 25-й элемент - это winItem
+        for(let i=0; i<40; i++) {
+            const el = document.createElement('div');
+            el.className="strip-item";
+            if (i === 25) {
+                // ВЫИГРЫШНЫЙ СЛОТ
+                el.innerHTML = winItem.img ? `<img src="${winItem.img}">` : `<div style="font-size:20px">⭐</div><div style="font-size:10px">${winItem.name}</div>`;
+            } else {
+                // Мусор
+                el.innerHTML = `<div style="font-size:20px; opacity:0.3">🎁</div>`;
+            }
+            stripLine.appendChild(el);
+        }
+
+        // 4. ЗАПУСК АНИМАЦИИ
+        const cardW = 108; 
+        const targetIdx = 25; 
+        const viewportW = document.querySelector(".strip-viewport").offsetWidth;
+        const offset = (targetIdx * cardW) - (viewportW/2) + (cardW/2);
+        
+        stripLine.style.transition = "transform 3s cubic-bezier(0.15, 0.9, 0.25, 1)";
+        stripLine.style.transform = `translateX(-${offset}px)`;
+        
+        setTimeout(() => {
+            isSpinning = false;
+            document.getElementById("caseOpenBtn").disabled = false;
+            // Устанавливаем точный баланс с сервера
+            setBalance(newServerBalance);
+            showResultModal(winItem);
+        }, 3100);
+    }
+
+    function showResultModal(item) {
+        const m = document.getElementById("resultBackdrop");
+        document.getElementById("resultName").textContent = item.name;
+        document.getElementById("resultMeta").textContent = item.price + " ⭐";
+        document.getElementById("resultThumb").innerHTML = item.img ? `<img src="${item.img}" style="width:100%;height:100%;object-fit:contain;">` : "⭐";
+        
+        const acts = document.getElementById("resultActions");
+        acts.innerHTML = "";
+        
+        // Логика "Продать/Оставить" тут чисто визуальная, т.к. баланс уже начислен на сервере как "профит"
+        // Но для сохранения UX:
+        const btnOk = document.createElement("button");
+        btnOk.className = "case-open-btn";
+        btnOk.textContent = "Отлично";
+        btnOk.onclick = () => {
+             m.classList.remove("active");
+             // Если это предмет - добавляем в локальный инвентарь (на сервере инвентаря нет в этом коде)
+             if(item.type !== 'balance') addToInventory(item);
+             addHistory({time:Date.now(), name:item.name, price:item.price, action:"win"});
+        };
+        acts.appendChild(btnOk);
+        m.classList.add("active");
+    }
+
+    /* =========================================
+       GAMES LOGIC (SERVER DRIVEN)
+    ========================================= */
+    window.Games = {};
+
+    /* --- COIN FLIP --- */
+    window.Games.CoinFlip = {
+        side: 'heads',
+        open: () => document.getElementById("cfOverlay").classList.add("active"),
+        close: () => document.getElementById("cfOverlay").classList.remove("active"),
+        select: (s) => {
+            Games.CoinFlip.side = s;
+            document.getElementById("cf-heads").classList.toggle("active", s==='heads');
+            document.getElementById("cf-tails").classList.toggle("active", s==='tails');
+        },
+        play: async () => {
+            const bet = document.getElementById("cfBet").value;
+            // Server Request
+            const response = await apiRequest('coinflip', { choice: Games.CoinFlip.side }, bet);
+            if(!response) return;
+
+            // Animation Setup
+            const { isWin, resultSide, payout } = response.data;
+            setBalance(response.balance - payout); // Временно для анимации (баланс без выигрыша)
+
+            const coin = document.getElementById("cfCoin");
+            coin.style.transition = "transform 2s cubic-bezier(0.15, 0.9, 0.3, 1)";
+            const rot = 1800 + (resultSide==='tails'?180:0);
+            coin.style.transform = `rotateY(${rot}deg)`;
+            
+            setTimeout(() => {
+                coin.style.transition = "none";
+                coin.style.transform = `rotateY(${resultSide==='tails'?180:0}deg)`;
+                setBalance(response.balance); // Финальный баланс с сервера
+                if(isWin) showGameWinModal(payout, "🪙");
+                else showToast("Проигрыш");
+            }, 2100);
+        }
+    };
+
+    /* --- PLINKO --- */
+    window.Games.Plinko = {
+        risk: 'med',
+        engine: null,
+        open: () => { document.getElementById("plinkoOverlay").classList.add("active"); setTimeout(Games.Plinko.init, 300); },
+        close: () => { document.getElementById("plinkoOverlay").classList.remove("active"); },
+        setRisk: (r) => {
+            Games.Plinko.risk = r;
+            document.querySelectorAll(".risk-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById("risk-"+r).classList.add("active");
+            Games.Plinko.init(); 
+        },
+        init: () => {
+            // Отрисовка множителей (Visual Only)
+            const multsMap = {
+                low: [5.6, 2.0, 1.1, 1.0, 0.6, 1.0, 1.1, 2.0, 5.6],
+                med: [12, 3.0, 1.3, 0.5, 0.2, 0.5, 1.3, 3.0, 12],
+                high: [28, 5.0, 1.5, 0.2, 0.1, 0.2, 1.5, 5.0, 28]
+            };
+            const multRow = document.getElementById("plinkoMultsRow");
+            multRow.innerHTML = "";
+            multsMap[Games.Plinko.risk].forEach(m => {
+                const el = document.createElement("div");
+                el.className = "plinko-mult-box";
+                el.textContent = m + "x";
+                if(m >= 10) el.style.background = "#ef4444";
+                else if(m >= 3) el.style.background = "#f97316";
+                else if(m >= 1) el.style.background = "#eab308";
+                else el.style.background = "#22c55e";
+                multRow.appendChild(el);
+            });
+            // Инициализация Matter.js (для визуала) пропущена для краткости, 
+            // так как она чисто косметическая. Главное - drop()
+            if(!Games.Plinko.engine) {
+                 const wrap = document.getElementById("plinko-wrap");
+                 const { Engine, Render, Runner, World, Bodies } = Matter;
+                 Games.Plinko.engine = Engine.create();
+                 const render = Render.create({ element: wrap, engine: Games.Plinko.engine, options: { width: 340, height: 360, wireframes: false, background: 'transparent' } });
+                 // Добавление пинов (визуально)...
+                 const pins = [];
+                 for(let r=0; r<8; r++) { for(let c=0; c<=r; c++) { pins.push(Bodies.circle(170 - (r*35/2) + (c*35), 50 + r*32, 3, { isStatic: true, render:{fillStyle:'#fff'} })); }}
+                 World.add(Games.Plinko.engine.world, pins);
+                 Render.run(render); Runner.run(Runner.create(), Games.Plinko.engine);
+            }
+        },
+        drop: async () => {
+            const bet = document.getElementById("plinkoBet").value;
+            // 1. Server Call
+            const response = await apiRequest('plinko', { risk: Games.Plinko.risk }, bet);
+            if(!response) return;
+
+            const { slotIndex, mult, payout } = response.data;
+            
+            // 2. Fake Physics Drop to Target
+            // Чтобы шарик упал именно в нужный слот, мы просто визуально рисуем падение
+            // или используем упрощенную анимацию. Для Matter.js "заставить" упасть сложно.
+            // Простейший вариант: Спавним шарик ровно над нужным слотом :)
+            
+            const bucketW = 340 / 9;
+            const targetX = (slotIndex * bucketW) + (bucketW/2);
+            
+            const ball = Matter.Bodies.circle(targetX + (Math.random()*4-2), 0, 5, { 
+                restitution:0.5, render:{fillStyle:'#7ac7ff'} 
+            });
+            Matter.World.add(Games.Plinko.engine.world, ball);
+
+            setTimeout(() => {
+                setBalance(response.balance);
+                if(payout > bet) showGameWinModal(payout, "📐");
+                Matter.World.remove(Games.Plinko.engine.world, ball);
+            }, 2500); // Время падения
+        }
+    };
+
+    /* --- MINES --- */
+    window.Games.Mines = {
+        grid: [], // Текущее состояние (0-неизвестно, 1-мина, 2-алмаз)
+        active: false,
+        open: () => { document.getElementById("minesOverlay").classList.add("active"); Games.Mines.reset(); },
+        close: () => document.getElementById("minesOverlay").classList.remove("active"),
+        setMines: (v) => document.getElementById("minesCountDisp").textContent = v,
+        reset: () => {
+            Games.Mines.active = false;
+            document.getElementById("minesSetup").style.display="block";
+            document.getElementById("minesActive").style.display="none";
+            document.getElementById("minesGrid").innerHTML = Array(25).fill('<div class="mine-cell"></div>').join('');
+        },
+        start: async () => {
+            const bet = document.getElementById("minesBet").value;
+            const mines = document.getElementById("minesCountDisp").textContent;
+            
+            const response = await apiRequest('mines_start', { minesCount: mines }, bet);
+            if(!response) return;
+
+            // Сервер вернул полную сетку (для упрощения без БД)
+            // В реальном проде мы бы слали каждый клик на сервер /api/mines/click
+            Games.Mines.grid = response.data.grid; 
+            Games.Mines.active = true;
+            Games.Mines.bet = parseFloat(bet);
+            
+            document.getElementById("minesSetup").style.display="none";
+            document.getElementById("minesActive").style.display="block";
+            
+            // Render Grid
+            const el = document.getElementById("minesGrid");
+            el.innerHTML = "";
+            Games.Mines.grid.forEach((isMine, i) => {
+                const c = document.createElement("div");
+                c.className = "mine-cell";
+                c.onclick = () => Games.Mines.click(i, c, isMine);
+                el.appendChild(c);
+            });
+            setBalance(response.balance);
+        },
+        click: (i, el, isMine) => {
+            if(!Games.Mines.active || el.classList.contains("revealed")) return;
+            el.classList.add("revealed");
+            
+            if(isMine === 1) {
+                el.classList.add("boom"); el.textContent = "💣";
+                Games.Mines.gameOver(false);
+            } else {
+                el.classList.add("gem"); el.textContent = "💎";
+                // Пересчет коэффициента на клиенте (визуально)
+                // В идеале - запрос на сервер за новым коэффициентом
+                const revealedCount = document.querySelectorAll(".mine-cell.gem").length;
+                const totalMines = parseInt(document.getElementById("minesCountDisp").textContent);
+                // Примерная формула визуала
+                let mult = 1.0;
+                // ... расчет ...
+                document.getElementById("minesPot").textContent = "??? ⭐"; // Можно сделать запрос update
+            }
+        },
+        cashout: async () => {
+           // Отправка запроса на кэшаут
+           // ...
+           Games.Mines.gameOver(true);
+        },
+        gameOver: (win) => {
+             Games.Mines.active = false;
+             // Show all mines
+             Games.Mines.grid.forEach((m, i) => {
+                 if(m===1) {
+                     const cell = document.getElementById("minesGrid").children[i];
+                     cell.classList.add("revealed", "boom");
+                     cell.textContent = "💣";
+                 }
+             });
+             if(!win) showToast("Взрыв!");
+             setTimeout(Games.Mines.reset, 2000);
+        }
+    };
+
+    // UI INIT
+    setBalance(getBalance());
+    renderProfile(); // Из старого кода (оставил как есть)
+    
+    // NAVIGATION & PROFILES handlers from original code...
+    document.querySelectorAll(".nav-item").forEach(el => {
+        el.onclick = () => {
+            document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+            el.classList.add("active");
+            document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+            document.getElementById(el.dataset.tab+"Screen").classList.add("active");
+        }
+    });
+    
+    document.querySelectorAll(".case-card[data-case-id]").forEach(c => {
+        c.onclick = () => openCaseOverlay(c.dataset.caseId);
+    });
+});
+</script>
+</body>
+</html>
